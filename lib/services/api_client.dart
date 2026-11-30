@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
+import 'package:myportofolio_mobile/models/education.dart';
 import 'package:myportofolio_mobile/models/organization.dart';
 
 /// Exception thrown when an API request returns a non-2xx status code.
@@ -105,6 +106,87 @@ class ApiClient {
     );
     _ensureSuccess(response);
     return Organization.fromJson(
+      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+    );
+  }
+
+  /// Public education list; a token additionally supplies the user's star state.
+  Future<List<Education>> getEducations({String? token}) async {
+    final response = await _client.get(
+      _uri('/api/v1/educations/'),
+      headers: _educationHeaders(token: token),
+    );
+    _ensureSuccess(response);
+    final decoded =
+        jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
+    return decoded
+        .map((item) => Education.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Retrieve the latest version of a single public education record.
+  Future<Education> getEducation(String id, {String? token}) async {
+    final response = await _client.get(
+      _uri('/api/v1/educations/$id/'),
+      headers: _educationHeaders(token: token),
+    );
+    return _decodeEducation(response);
+  }
+
+  Future<Education> createEducation(
+    Education education, {
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri('/api/v1/educations/'),
+      headers: _educationHeaders(token: token, json: true),
+      body: jsonEncode(education.toJson()),
+    );
+    return _decodeEducation(response);
+  }
+
+  Future<Education> updateEducation(
+    String id,
+    Education education, {
+    required String token,
+  }) async {
+    final response = await _client.patch(
+      _uri('/api/v1/educations/$id/'),
+      headers: _educationHeaders(token: token, json: true),
+      body: jsonEncode(education.toJson()),
+    );
+    return _decodeEducation(response);
+  }
+
+  Future<void> deleteEducation(String id, {required String token}) async {
+    final response = await _client.delete(
+      _uri('/api/v1/educations/$id/'),
+      headers: _educationHeaders(token: token),
+    );
+    // A successful DELETE has status 204 and no JSON body.
+    _ensureSuccess(response);
+  }
+
+  Future<Education> toggleEducationStar(
+    String id, {
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri('/api/v1/educations/$id/star/'),
+      headers: _educationHeaders(token: token),
+    );
+    return _decodeEducation(response);
+  }
+
+  Map<String, String> _educationHeaders({String? token, bool json = false}) => {
+    'Accept': 'application/json',
+    if (json) 'Content-Type': 'application/json; charset=UTF-8',
+    if (token != null && token.isNotEmpty) 'Authorization': 'Token $token',
+  };
+
+  Education _decodeEducation(http.Response response) {
+    _ensureSuccess(response);
+    return Education.fromJson(
       jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
     );
   }

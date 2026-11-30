@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/screens/education_form_screen.dart';
+import 'package:myportofolio_mobile/screens/education_list_screen.dart';
 import 'package:myportofolio_mobile/screens/experience_form.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
@@ -91,6 +93,30 @@ class MyHomePage extends StatelessWidget {
           }
         },
       ),
+      ItemHomepage(
+        "Lihat Pendidikan",
+        Icons.school_outlined,
+        Colors.teal,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const EducationListScreen()),
+          );
+        },
+      ),
+      ItemHomepage(
+        "Tambah Pendidikan",
+        Icons.post_add,
+        Colors.brown,
+        onTap: () async {
+          final allowed = await ensureLoggedIn(context);
+          if (!context.mounted || !allowed) return;
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const EducationFormScreen()),
+          );
+        },
+      ),
     ];
 
     final screenWidth = MediaQuery.of(context).size.width;
@@ -152,7 +178,7 @@ class MyHomePage extends StatelessWidget {
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
                     crossAxisCount: crossAxisCount,
-                    // 4 kartu tetap seimbang pada desktop dan dua kolom di mobile.
+                    // Empat kolom pada desktop dan dua kolom di mobile.
                     childAspectRatio: cardAspectRatio,
                     shrinkWrap: true,
                     children: items.map((ItemHomepage item) {

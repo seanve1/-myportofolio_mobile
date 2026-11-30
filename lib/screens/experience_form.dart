@@ -269,8 +269,14 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
         }
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Sesi tidak valid. Silakan login ulang.'),
+          SnackBar(
+            content: const Text('Sesi tidak valid. Silakan login ulang.'),
+            action: SnackBarAction(
+              label: 'Login ulang',
+              onPressed: () {
+                if (mounted) ensureLoggedIn(context);
+              },
+            ),
           ),
         );
       } else {

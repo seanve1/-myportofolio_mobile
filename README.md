@@ -131,3 +131,83 @@ Saya menggunakan AI untuk mendiskusikan konsep navigasi, form, dan validasi Flut
 5. **Pertanyaan:** Mengapa tes tap kartu bisa gagal padahal kartu ditemukan oleh `find.text()`?  
    **Ringkasan jawaban:** Finder dapat menemukan widget di dalam tree meskipun koordinatnya berada di luar area layar. Tes harus melakukan scroll atau `ensureVisible` sampai target bisa menerima gesture sebelum `tap()` dijalankan.
 
+### Tugas 9
+
+Pada Individual Assignment 9, saya mengintegrasikan bagian **Education** pada aplikasi Flutter dengan backend Django REST Framework (DRF), menggunakan serializer dan endpoint Education yang telah disiapkan pada Assignment 6. Fitur ini menerapkan pemisahan akses antara operasi baca yang dapat digunakan secara publik dan operasi pengelolaan data yang memerlukan autentikasi token. Saya juga melanjutkan integrasi **Organization** dari Tugas 8 agar formulirnya dapat mengirimkan data Organization ke backend, bukan hanya menampilkan konfirmasi lokal.
+
+Pada bagian Education, saya membuat model `Education` dengan JSON serialization, memperluas `ApiClient`, serta membangun halaman daftar, detail, dan form yang dapat digunakan untuk menambah maupun mengedit data. Pengguna juga dapat menghapus data melalui dialog konfirmasi dan melakukan star/unstar. Halaman daftar dihubungkan dengan action card pada homepage dan `LeftDrawer`. Form Project yang sudah ada tetap menjadi form lokal dan tidak termasuk dalam integrasi backend pada tugas ini.
+
+#### Setup dan Menjalankan Proyek
+
+**Backend:** [MyPortfolio Django](https://github.com/seanve1/myportofolio). Backend menyediakan endpoint Education berikut:
+
+- Daftar Education: `https://jotham-seanvedi-myportofolio.pws.cs.ui.ac.id/api/v1/educations/`
+- Detail Education: `/api/v1/educations/<education-id>/`
+- Star/unstar Education: `/api/v1/educations/<education-id>/star/`
+
+Untuk menjalankan aplikasi Flutter, pastikan backend Django sudah berjalan dan dependencies Flutter telah dipasang. Kemudian jalankan:
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run
+```
+
+Secara default, `lib/config.dart` menggunakan `http://10.0.2.2:8000` untuk menghubungkan Android Emulator dengan backend lokal pada komputer. Jika menjalankan aplikasi melalui Chrome dengan backend lokal, gunakan:
+
+```bash
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+```
+
+Untuk menggunakan backend yang telah di-deploy, URL dasar API dapat ditentukan melalui:
+
+```bash
+flutter run --dart-define=API_BASE_URL=https://jotham-seanvedi-myportofolio.pws.cs.ui.ac.id
+```
+
+#### Pertanyaan Reflektif
+
+**1. Mengapa kita menggunakan `@JsonSerializable(fieldRename: FieldRename.snake)` dan `@JsonKey(includeToJson: false)` alih-alih mengirim objek `Map<String, dynamic>` mentah langsung dari widget? Jelaskan satu bug yang dicegah atau dapat dicegah oleh pendekatan ini pada model bagianmu.**
+
+`@JsonSerializable(fieldRename: FieldRename.snake)` digunakan agar properti model Dart yang menggunakan format `camelCase` dapat dipetakan secara otomatis ke nama field JSON `snake_case` yang digunakan oleh serializer DRF. Sebagai contoh, `schoolName` pada Dart akan menjadi `school_name` pada JSON. Dengan demikian, proses konversi data tidak perlu ditulis secara manual di dalam widget dan lebih konsisten dengan struktur respons backend.
+
+Sementara itu, `@JsonKey(includeToJson: false)` digunakan pada `id` karena nilai tersebut dibuat oleh Django dan bukan diisi oleh pengguna ketika mengirim data baru. Jika `id` ikut dikirim sebagai bagian dari body POST, aplikasi berisiko mengirimkan nilai yang seharusnya menjadi tanggung jawab server. Penggunaan model terstruktur juga mengurangi risiko kesalahan penamaan key, misalnya mengirim `schoolName` ketika backend mengharapkan `school_name`. Field opsional pada model juga ditangani sesuai tipe dan nilai default yang ditentukan agar proses deserialisasi tidak gagal ketika data opsional tidak tersedia.
+
+**2. Mengapa Future yang diteruskan ke `FutureBuilder` harus diinisialisasi di dalam `initState()` alih-alih langsung di dalam `build()`, dan mengapa `ApiClient` sebaiknya melempar `ApiException` daripada mengembalikan `null` pada respons HTTP non-2xx?**
+
+Future diinisialisasi di dalam `initState()` agar request API tidak dibuat ulang setiap kali widget menjalankan `build()`. Metode `build()` dapat dipanggil berkali-kali akibat perubahan state atau interaksi pengguna. Jika Future dibuat langsung di dalam `build()`, aplikasi dapat mengirim request yang sama berulang kali dan menampilkan loading kembali tanpa diperlukan. Dengan menyimpan Future sebagai state halaman, pemanggilan API dapat dikendalikan dan hanya diperbarui ketika halaman pertama kali dibuka atau ketika pengguna melakukan refresh maupun retry.
+
+`ApiClient` menggunakan `ApiException` untuk merepresentasikan respons HTTP non-2xx agar informasi kegagalan, seperti status code dan pesan dari server, tetap tersedia. Jika kegagalan hanya dikembalikan sebagai `null`, halaman akan kesulitan membedakan kegagalan autentikasi, kesalahan validasi, dan respons kosong yang sebenarnya berhasil. Dengan `ApiException`, aplikasi dapat memberikan penanganan yang sesuai, misalnya menampilkan pesan kesalahan dan menghapus sesi ketika token sudah tidak valid.
+
+**3. Bandingkan `SessionAuthentication` milik Django (dari Tutorial 04/07) dengan `TokenAuthentication` milik DRF (dari Tutorial 10). Mengapa `myportfolio_mobile` menggunakan `TokenAuthentication` sementara `SessionAuthentication` tetap diaktifkan pada backend Django?**
+
+`SessionAuthentication` menggunakan session dan cookie yang dikelola oleh Django untuk mengenali pengguna. Mekanisme ini sesuai untuk aplikasi berbasis browser, seperti halaman web Django dan Django Admin, yang mempertahankan status login melalui session. Untuk request yang mengubah data, mekanisme ini juga berkaitan dengan perlindungan CSRF.
+
+Sebaliknya, `TokenAuthentication` menggunakan token yang dikirim secara eksplisit melalui header `Authorization: Token <key>`. Mekanisme ini lebih sesuai untuk aplikasi Flutter karena aplikasi mobile tidak bergantung pada session cookie browser. Oleh karena itu, `myportfolio_mobile` menggunakan token yang diperoleh saat login dan mengirimkannya pada setiap request yang memerlukan autentikasi. `SessionAuthentication` tetap diaktifkan pada backend agar autentikasi berbasis session pada sisi web Django tetap dapat digunakan. Dengan mengaktifkan keduanya, backend dapat melayani kebutuhan autentikasi aplikasi mobile maupun aplikasi web tanpa harus menghilangkan mekanisme session yang sudah ada.
+
+**4. Jelaskan peran job `build` (`very_good_workflows`) dan `build_apk` dalam pipeline `.github/workflows/main.yaml` milikmu (termasuk pemeriksaan apa saja yang dijalankan `very_good_workflows` di balik layar). Mengapa berkas `*.g.dart` dimasukkan ke `.gitignore` meskipun CI membutuhkannya untuk menganalisis dan membangun aplikasi?**
+
+Job `build` menggunakan reusable workflow `flutter_package.yml` dari `VeryGoodOpenSource/very_good_workflows`. Job ini menjalankan proses setup dan code generation, memeriksa format kode melalui `dart format`, menjalankan static analysis menggunakan `flutter analyze`, serta mengeksekusi pengujian dan pengumpulan code coverage. Pada konfigurasi proyek ini, `*.g.dart` dikecualikan dari penghitungan coverage dan `min_coverage` diatur menjadi `0`, sehingga pipeline tetap menghasilkan pemeriksaan dan laporan coverage tanpa menetapkan batas minimum persentase.
+
+Job `build_apk` memiliki dependensi `needs: build`, sehingga hanya dijalankan setelah job `build` berhasil. Job ini menyiapkan environment Java dan Flutter, memasang dependencies, menjalankan code generation, kemudian membangun aplikasi menggunakan `flutter build apk --release`. APK yang dihasilkan diunggah sebagai artifact bernama `app-release-apk` agar dapat diunduh melalui halaman GitHub Actions.
+
+Berkas `*.g.dart` dimasukkan ke `.gitignore` karena merupakan hasil code generation dari model yang menggunakan `json_serializable`, bukan source code yang perlu diedit secara manual. Dengan tidak menyimpan berkas generated tersebut di repository, perubahan yang sebenarnya dapat dihasilkan ulang tidak perlu ikut dicatat dalam Git. CI tetap dapat menggunakannya karena proses code generation dijalankan kembali sebelum analisis, pengujian, dan build APK. Berkas tersebut juga dikecualikan dari analisis langsung melalui `analysis_options.yaml`.
+
+#### AI Disclosure — Assignment 9
+
+**Alat yang digunakan:** ChatGPT.
+
+Saya menggunakan ChatGPT sebagai pendamping dalam memahami dan mengembangkan integrasi backend pada Assignment 9. Bantuan AI digunakan untuk mendiskusikan pemetaan model Education dengan serializer DRF, penyusunan metode pada `ApiClient`, penggunaan TokenAuthentication, penanganan respons API, serta perancangan unit test dan widget test. AI juga membantu meninjau struktur implementasi dan memberikan usulan perbaikan berdasarkan hasil pemeriksaan kode maupun pesan error yang ditemukan selama pengerjaan.
+
+Berikut merupakan beberapa pertanyaan atau arahan yang saya gunakan kepada AI selama pengerjaan:
+
+1. Bagaimana menyesuaikan model `Education` Flutter dengan field pada `EducationSerializer` Django menggunakan `json_serializable`, termasuk field yang dibuat oleh server dan field opsional?
+2. Bagaimana mengimplementasikan operasi GET, POST, PUT/PATCH, DELETE, dan star/unstar pada `ApiClient` dengan penggunaan token pada request yang memerlukan autentikasi?
+3. Mengapa Future untuk `FutureBuilder` perlu disimpan di dalam state halaman, dan bagaimana menangani kondisi loading, error, empty, retry, serta refresh?
+4. Bagaimana menangani `ApiException` ketika backend mengembalikan status 401 atau respons autentikasi yang tidak valid agar sesi pengguna dibersihkan dengan benar?
+5. Bagaimana menyusun unit test menggunakan `MockClient` dan widget tests untuk memeriksa operasi API, navigasi, form, serta interaksi pada halaman Education?
+6. Bagaimana memahami job `build` dan `build_apk` pada GitHub Actions serta memastikan code generation dijalankan sebelum analisis dan proses build?
+
+Saya tidak menerapkan seluruh saran AI secara langsung tanpa pemeriksaan. Saran yang diberikan tetap saya sesuaikan dengan struktur proyek, endpoint backend, dan alur autentikasi yang sudah digunakan pada tugas sebelumnya. Salah satu keterbatasan yang saya temukan adalah bahwa kode atau skenario pengujian yang disarankan AI belum tentu sepenuhnya sesuai dengan widget tree dan perilaku navigasi aktual pada aplikasi. Karena itu, saya memeriksa kembali hasil pengujian, menyesuaikan bagian yang tidak sesuai, dan menjalankan pengujian ulang sebelum melakukan commit.
+
+Setelah implementasi selesai, saya menjalankan `dart format lib test`, `flutter analyze`, `flutter test`, dan `git diff --check`. Hasil pemeriksaan menunjukkan tidak ada masalah pada Flutter analyzer dan seluruh 45 test berhasil dijalankan. Saya juga melakukan pemeriksaan manual pada aplikasi untuk memastikan halaman Education, navigasi, informasi detail, serta interaksi yang tersedia dapat digunakan sesuai kebutuhan. Dengan demikian, AI digunakan sebagai alat bantu untuk mempercepat proses pengembangan dan pemahaman, sedangkan keputusan akhir serta verifikasi implementasi tetap dilakukan melalui pemeriksaan kode, pengujian, dan penggunaan aplikasi secara langsung.

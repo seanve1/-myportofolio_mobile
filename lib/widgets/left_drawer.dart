@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/screens/education_form_screen.dart';
+import 'package:myportofolio_mobile/screens/education_list_screen.dart';
 import 'package:myportofolio_mobile/screens/experience_form.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
@@ -145,6 +147,29 @@ class LeftDrawer extends StatelessWidget {
                 }
               },
             ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.school_outlined),
+            title: const Text('View Education'),
+            onTap: () {
+              navigator.pop();
+              navigator.pushReplacement(
+                MaterialPageRoute(builder: (_) => const EducationListScreen()),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.post_add),
+            title: const Text('Add Education'),
+            onTap: () async {
+              final allowed = await ensureLoggedIn(context);
+              if (!context.mounted || !allowed) return;
+              navigator.pop();
+              navigator.push(
+                MaterialPageRoute(builder: (_) => const EducationFormScreen()),
+              );
+            },
+          ),
         ],
       ),
     );

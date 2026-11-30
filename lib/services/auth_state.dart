@@ -17,6 +17,14 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Clear only the session whose token was rejected by the server.
+  /// No network request is needed for an already invalid token.
+  void invalidateToken(String rejectedToken) {
+    if (_token != rejectedToken) return;
+    _token = null;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     final current = _token;
 

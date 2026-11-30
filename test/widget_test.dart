@@ -29,11 +29,13 @@ void main() {
     expect(find.text('Jotham Seanvedi Takin Allo'), findsOneWidget);
     expect(find.text('PBP F'), findsOneWidget);
 
-    // Keempat action card harus tersedia.
+    // Keenam action card harus tersedia.
     expect(find.text('Lihat Pengalaman'), findsOneWidget);
     expect(find.text('Tambah Proyek'), findsOneWidget);
     expect(find.text('Tambah Pengalaman'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Lihat Pendidikan'), findsOneWidget);
+    expect(find.text('Tambah Pendidikan'), findsOneWidget);
   });
 
   testWidgets('Each action card has a different color', (
@@ -44,12 +46,14 @@ void main() {
     // Warna diambil dari model ItemHomepage, bukan hardcoded di ItemCard.
     final cards = tester.widgetList<ItemCard>(find.byType(ItemCard)).toList();
 
-    expect(cards.length, 4);
+    expect(cards.length, 6);
     expect(cards[0].item.color, Colors.blue);
     expect(cards[1].item.color, Colors.green);
     expect(cards[2].item.color, Colors.purple);
     expect(cards[3].item.color, Colors.deepOrange);
-    expect(cards.map((card) => card.item.color).toSet().length, 4);
+    expect(cards[4].item.color, Colors.teal);
+    expect(cards[5].item.color, Colors.brown);
+    expect(cards.map((card) => card.item.color).toSet().length, 6);
   });
 
   testWidgets('Lihat Pengalaman navigates to Organization List', (
